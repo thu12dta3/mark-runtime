@@ -56,7 +56,7 @@ Select a backend explicitly with `--backend auto|cuda|vulkan|cpu`.
 
 ## Release v2.1.0 Highlights
 
-- Full 52-layer W8A32 Nemotron-H execution with Rayon parallelism (`27.1 tok/s` on 8 GB class GPUs)
+- Full 52-layer W8A32  execution with Rayon parallelism (`27.1 tok/s` on 8 GB class GPUs)
 - Exact BPE merges and unified multi-byte UTF-8 decoding
 - HRM v8 damped gamma support (Post-Norm, `mean_gamma >= 0.0`, 8 inner steps `M=2`)
 - `<think>` budget valve (`force_close_at` capped at 384 tokens for `max_tokens >= 192`) and `reasoning_content` SSE/JSON routing
