@@ -10,9 +10,9 @@ No Python. No CUDA Toolkit. No ROCm. No Docker. Download one file, point it at a
 
 - **OS:** 64-bit Windows (10/11) or 64-bit Linux (x86_64).
 - **GPU (Recommended):** Any 6-8 GB+ VRAM GPU with standard graphics drivers installed:
-  - **NVIDIA:** GTX 1060 6GB+ / Pascal (`sm_61`), Turing (`sm_75`), Ampere, Ada, Hopper, Blackwell.
-  - **AMD:** RX 470/480/570/580/590 (Polaris GCN 4+) and RDNA 1/2/3/4 via Vulkan 1.3 (zero ROCm needed).
-  - **Intel / CPU:** Intel Arc via Vulkan 1.3, or x86_64 CPU SIMD fallback (AVX-512 / AVX2).
+  - **NVIDIA (Tested & Verified):** GTX 1060 6GB+ / Pascal (`sm_61`), Turing (`sm_75`), Ampere, Ada, Hopper, Blackwell via CUDA PTX JIT.
+  - **AMD & Intel (Experimental / Untested):** Vulkan 1.3 SPIR-V support is included in the binary (zero ROCm needed), **but `mark-runtime` has NOT been tested on physical AMD or Intel GPUs yet.** It may have bugs or fail to initialize on AMD/Intel hardware; if it does, use `--backend cpu` and feel free to report your GPU model and logs in Issues.
+  - **CPU Fallback:** x86_64 SIMD (AVX-512 / AVX2 / portable scalar).
 - **Disk Space:** ~6.5 GB free for 30B 1-bit hybrid model weights.
 - **System RAM:** 8 GB minimum (16 GB recommended). Host RAM drops to ~1.25 GB after weights finish loading into GPU VRAM.
 
@@ -221,8 +221,8 @@ In any compatible client (Open WebUI, Cline, Roo Code, Continue, Hermes Agent, S
 ### Force a Specific Compute Backend
 By default `--backend auto` picks CUDA on NVIDIA and Vulkan on AMD/Intel. You can override it manually:
 ```bash
-mark up --port 8931 --model-dir ./model --backend cuda     # NVIDIA CUDA PTX
-mark up --port 8931 --model-dir ./model --backend vulkan   # AMD / Intel Vulkan 1.3
+mark up --port 8931 --model-dir ./model --backend cuda     # NVIDIA CUDA PTX (tested & verified)
+mark up --port 8931 --model-dir ./model --backend vulkan   # AMD / Intel Vulkan 1.3 (experimental, NOT tested on AMD/Intel hardware)
 mark up --port 8931 --model-dir ./model --backend cpu      # CPU SIMD fallback
 ```
 
@@ -283,10 +283,14 @@ Changes in `config.toml` take effect on the next request without restarting the 
 - Another instance of `mark` is already running in the background.
 - Fix: Run `mark down` first, wait 2 seconds, and run `mark up` again (or pick another port with `--port 8932`).
 
-### Slow Speed / Running on CPU Instead of GPU
-- Verify your NVIDIA or AMD graphics driver is up to date.
-- Start explicitly with `--backend cuda` (NVIDIA) or `--backend vulkan` (AMD/Intel).
-- Check `mark status` and GPU VRAM usage (`nvidia-smi` on NVIDIA) to confirm weights are loaded on the GPU.
+### Crashes or Issues on AMD / Intel GPUs
+- The Vulkan backend has **not** been tested on physical AMD or Intel hardware yet.
+- Fix: Make sure your Vulkan drivers are up to date, try `--backend vulkan`, and if it fails or produces broken output, fall back to `--backend cpu` and open an Issue with your GPU model and terminal output.
+
+### Slow Speed / Running on CPU Instead of GPU (NVIDIA)
+- Verify your NVIDIA graphics driver is up to date.
+- Start explicitly with `--backend cuda`.
+- Check `mark status` and `nvidia-smi` to confirm weights are loaded on the GPU.
 
 ### Strange or Invented Words in Output
 - 1-bit models are sensitive to high sampling temperatures (`0.70+` with `top_p = 0.96`).
@@ -299,7 +303,7 @@ Changes in `config.toml` take effect on the next request without restarting the 
 
 ## Release v2.1.1 Summary
 
-- Full GPU offload via 6 CUDA PTX kernels (Mamba-2 conv1d/SSM/gated RMSNorm, NoPE GQA Attention KV + 8K-window Online-Softmax SDPA, and FP32 MoE Router) reaching `~40 tok/s` on 8 GB class GPUs with minimal CPU usage.
+- Full NVIDIA GPU offload via 6 CUDA PTX kernels (Mamba-2 conv1d/SSM/gated RMSNorm, NoPE GQA Attention KV + 8K-window Online-Softmax SDPA, and FP32 MoE Router) reaching `~40 tok/s` on 8 GB class GPUs with minimal CPU usage.
 - VRAM-synced 2-slot Prefix Cache for fast multi-turn agent loops.
 - Full OpenAI agent/tool-calling compatibility (`tools`, `tool_calls`, `role: "tool"`, `content: null | string | parts[]`, streaming SSE `delta.tool_calls`, CORS `OPTIONS`, and `2,097,152` context advertised on `/v1/models`).
 - Zero-allocation scratch buffers, exact BPE merges with unified UTF-8 decoding, and leak-audited stripped binaries for Linux x86_64 and Windows x64.
